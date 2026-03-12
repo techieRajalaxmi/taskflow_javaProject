@@ -1,0 +1,153 @@
+<!-- ═══════════════════════════════════════
+                register.html
+═══════════════════════════════════════ -->
+
+<div class="container d-flex justify-content-center align-items-center vh-100 py-4">
+  <div class="card shadow p-4 rounded-4 w-100"
+       style="max-width: 460px; background: #fff;">
+
+    <!-- ═════════════ Brand ═════════════ -->
+    <div class="text-center mb-4">
+      <h2 class="fw-bold" style="color:#1E3A5F;">📋 TaskFlow</h2>
+      <p class="text-muted small">Create your free account</p>
+    </div>
+
+    <!-- ═════════════ Error Banner ═════════════ -->
+    @if (errorMsg) {
+      <div class="alert alert-danger py-2 small rounded-3">
+        {{ errorMsg }}
+      </div>
+    }
+
+    <form [formGroup]="form"
+          (ngSubmit)="register()"
+          novalidate>
+
+      <!-- ═════════════ Full Name ═════════════ -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Full Name</label>
+
+        <input
+          class="form-control rounded-3"
+          placeholder="John Doe"
+          formControlName="name"
+          [class.is-invalid]="form.get('name')?.touched &&
+                              form.get('name')?.invalid" />
+
+        <div class="invalid-feedback">
+          Name is required.
+        </div>
+      </div>
+
+      <!-- ═════════════ Email ═════════════ -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Email Address</label>
+
+        <input
+          class="form-control rounded-3"
+          type="email"
+          placeholder="you@example.com"
+          formControlName="email"
+          [class.is-invalid]="form.get('email')?.touched &&
+                              form.get('email')?.invalid" />
+
+        <div class="invalid-feedback">
+          @if (form.get('email')?.hasError('required')) {
+            Email is required.
+          }
+          @if (form.get('email')?.hasError('email')) {
+            Enter a valid email address.
+          }
+        </div>
+      </div>
+
+      <!-- ═════════════ Password ═════════════ -->
+      <div class="mb-2">
+        <label class="form-label fw-semibold small">Password</label>
+
+        <input
+          class="form-control rounded-3"
+          type="password"
+          placeholder="Minimum 8 characters"
+          formControlName="password"
+          [class.is-invalid]="form.get('password')?.touched &&
+                              form.get('password')?.invalid" />
+
+        <div class="invalid-feedback">
+          @if (form.get('password')?.hasError('required')) {
+            Password is required.
+          }
+          @if (form.get('password')?.hasError('minlength')) {
+            Password must be at least 8 characters.
+          }
+        </div>
+      </div>
+
+      <!-- ═════════════ Strength Bar ═════════════ -->
+      @if (form.get('password')?.value) {
+        <div class="mb-3">
+          <div class="progress" style="height:5px;">
+            <div class="progress-bar {{ strengthClass }}"
+                 [style.width.%]="passwordStrength * 25">
+            </div>
+          </div>
+          <small class="text-muted">
+            Strength: {{ strengthLabel }}
+          </small>
+        </div>
+      }
+
+      <!-- ═════════════ Confirm Password ═════════════ -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">
+          Confirm Password
+        </label>
+
+        <input
+          class="form-control rounded-3"
+          type="password"
+          placeholder="Repeat your password"
+          formControlName="confirmPassword"
+          [class.is-invalid]="
+            (form.get('confirmPassword')?.touched || form.touched) &&
+            (form.get('confirmPassword')?.hasError('required') ||
+             form.hasError('passwordMismatch'))
+          " />
+
+        <div class="invalid-feedback">
+          @if (form.get('confirmPassword')?.hasError('required')) {
+            Please confirm your password.
+          }
+          @if (form.hasError('passwordMismatch')) {
+            Passwords do not match.
+          }
+        </div>
+      </div>
+
+      <!-- ═════════════ Submit Button ═════════════ -->
+      <button
+        class="btn btn-primary w-100 rounded-3 fw-semibold py-2"
+        type="submit"
+        [disabled]="form.invalid || isLoading">
+
+        @if (isLoading) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          Creating account...
+        } @else {
+          Create Account
+        }
+      </button>
+
+    </form>
+
+    <!-- ═════════════ Footer Link ═════════════ -->
+    <div class="text-center mt-3 small">
+      Already have an account?
+      <a routerLink="/login"
+         class="text-primary fw-semibold text-decoration-none">
+        Back to Login
+      </a>
+    </div>
+
+  </div>
+</div>

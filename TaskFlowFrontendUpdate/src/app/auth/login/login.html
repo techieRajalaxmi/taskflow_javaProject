@@ -1,0 +1,69 @@
+<!-- |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+             login.html
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| -->
+
+<div class="container d-flex justify-content-center align-items-center vh-100">
+  <div class="card shadow p-4 rounded-4" style="width: 420px; background: #fff;">
+
+    <!-- ================= Brand ================= -->
+    <div class="text-center mb-4">
+      <h2 class="fw-bold" style="color: #1E3A5F;">📋 TaskFlow</h2>
+      <p class="text-muted small">Sign in to manage your tasks</p>
+    </div>
+
+    <!-- ================= Error Banner ================= -->
+    @if (errorMsg) {
+      <div class="alert alert-danger py-2 small rounded-3">
+        {{ errorMsg }}
+      </div>
+    }
+
+    <!-- ================= Login Form ================= -->
+    <form [formGroup]="login_form" (ngSubmit)="login()" novalidate>
+
+      <!-- Email -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Email Address</label>
+        <input type="email"
+               class="form-control rounded-3"
+               placeholder="you@example.com"
+               formControlName="email"
+               [class.is-invalid]="login_form.get('email')?.touched && login_form.get('email')?.invalid" />
+        <div class="invalid-feedback">
+          @if (login_form.get('email')?.hasError('required')) { Email is required. }
+          @if (login_form.get('email')?.hasError('email')) { Enter a valid email address. }
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Password</label>
+        <input type="password"
+               class="form-control rounded-3"
+               placeholder="Enter your password"
+               formControlName="password"
+               [class.is-invalid]="login_form.get('password')?.touched && login_form.get('password')?.invalid" />
+        <div class="invalid-feedback">Password is required.</div>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit"
+              class="btn btn-primary w-100 rounded-3 fw-semibold py-2"
+              [disabled]="isLoading">
+        @if (isLoading) {
+          <span class="spinner-border spinner-border-sm me-2"></span>Signing in...
+        } @else { Login }
+      </button>
+
+    </form>
+
+    <!-- Register Link -->
+    <div class="text-center mt-3 small">
+      Don't have an account?
+      <a routerLink="/register" class="text-primary fw-semibold text-decoration-none">
+        Create Account
+      </a>
+    </div>
+
+  </div>
+</div>

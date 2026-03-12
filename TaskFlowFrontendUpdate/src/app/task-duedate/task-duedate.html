@@ -1,0 +1,41 @@
+<!-- ═══════════════════════════════════════
+            task-duedate.html
+═══════════════════════════════════════ -->
+
+<div class="dashboard-container">
+  <ng-container *ngTemplateOutlet="column; context: { label: 'OVERDUE', color: '#dc3545', type: 'OVERDUE' }"></ng-container>
+  <ng-container *ngTemplateOutlet="column; context: { label: 'DUE TODAY', color: '#ffc107', type: 'TODAY' }"></ng-container>
+  <ng-container *ngTemplateOutlet="column; context: { label: 'UPCOMING', color: '#007bff', type: 'UPCOMING' }"></ng-container>
+  <ng-container *ngTemplateOutlet="column; context: { label: 'DONE', color: '#28a745', type: 'DONE' }"></ng-container>
+</div>
+
+<ng-template #column let-label="label" let-color="color" let-type="type">
+  <div class="task-column">
+    <div class="column-header" [style.background-color]="color">
+      {{ label }}
+    </div>
+
+    <div class="task-list scroll-box">
+      <div *ngFor="let task of tasks | taskFilter:type" 
+           class="task-card" 
+           [style.border-left-color]="color"
+           (click)="onCardClick(task)">
+        
+        <div class="task-header">
+          <span class="priority-badge" [attr.data-priority]="task.priority">{{ task.priority }}</span>
+          <span class="task-id">#{{ task.id }}</span>
+        </div>
+        
+        <h4>{{ task.title }}</h4>
+        <p class="desc">{{ task.description }}</p>
+        
+        <div class="task-footer">
+          <small>📅 {{ task.dueDate | date:'shortDate' }}</small>
+          <small>👤 {{ task.assignedUserName || 'Unassigned' }}</small>
+        </div>
+      </div> <div *ngIf="(tasks | taskFilter:type).length === 0" class="empty-state">
+        No tasks
+      </div>
+    </div>
+  </div>
+</ng-template>

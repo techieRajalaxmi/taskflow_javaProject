@@ -1,0 +1,148 @@
+/* ═══════════════════════════════════════
+            dashboard.css (Updated)
+═══════════════════════════════════════ */
+
+/* Global Layout Fix */
+body {
+  overflow: hidden;
+  background-color: #f8fafc; /* Light subtle grey for card contrast */
+}
+
+/* Task Card Styles */
+.task-card {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.8); /* Subtle border */
+}
+
+.task-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 24px rgba(31, 41, 55, 0.1) !important;
+}
+
+/* --- New: Avatar & User Styles --- */
+.avatar-circle {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(99, 102, 241, 0.3);
+}
+
+.user-assign-section {
+  background-color: #f1f5f9;
+  transition: background 0.2s ease;
+}
+
+.task-card:hover .user-assign-section {
+  background-color: #e2e8f0;
+}
+
+/* Text sizes for the user info */
+.text-xs {
+  font-size: 0.7rem;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+/* --- Action Buttons --- */
+.btn-soft-danger {
+  background-color: #fff1f2;
+  color: #e11d48;
+  border: none;
+}
+
+.btn-soft-danger:hover:not(:disabled) {
+  background-color: #e11d48;
+  color: white;
+}
+
+/* Description Clamp */
+.desc-clamp {
+  display: -webkit-box;
+  /* -webkit-line-clamp: 2; Limits text to 2 lines */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8rem;
+  line-height: 1.4;
+}
+
+/* Modal Backdrop */
+.modal-backdrop-custom {
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Navbar */
+.navbar {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* Scroll Box */
+.scroll-box {
+  max-height: calc(100vh - 150px); /* Dynamic height based on viewport */
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.scroll-box::-webkit-scrollbar {
+  width: 5px;
+}
+
+.scroll-box::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.scroll-box::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Mobile Adjustments */
+@media (max-width: 576px) {
+  .scroll-box {
+    max-height: none;
+    overflow-y: visible;
+  }
+  body {
+    overflow: auto;
+  }
+}
+
+/* Toolbar Button Enhancements */
+.btn-white {
+  background-color: #ffffff;
+  transition: all 0.2s;
+}
+
+.btn-white:hover {
+  background-color: #f8fafc;
+  color: #1e293b !important;
+}
+
+/* Vertical Divider for Toolbar */
+.vr {
+  width: 1px;
+  height: 20px;
+  background-color: #cbd5e1;
+}
+
+/* Ensure consistent button height */
+.btn-sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}

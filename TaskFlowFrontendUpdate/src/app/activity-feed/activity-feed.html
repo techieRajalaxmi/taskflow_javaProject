@@ -1,0 +1,45 @@
+<!-- ═══════════════════════════════════════
+            activity-feed.html
+═══════════════════════════════════════ -->
+
+<div class="activity-feed card rounded-4 shadow-sm p-3 mb-3">
+
+  <!-- Header: Title + Refresh Button -->
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="fw-bold mb-0">Activity Feed</h6>
+    <button class="btn btn-sm btn-outline-primary" (click)="refresh()">🔄 Refresh</button>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="isLoading" class="text-center py-3">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="small text-muted mt-2">Loading feed...</p>
+  </div>
+
+  <!-- Activity List (Scrollable) -->
+  <div *ngIf="!isLoading" class="activity-list-scroll" style="max-height: 300px; overflow-y: auto;">
+    <ul class="list-unstyled mb-0">
+      <li *ngFor="let entry of activityLogs" 
+          class="d-flex align-items-start gap-2 mb-2 border-start ps-2"
+          [ngClass]="actionClass(entry.actionCode)">
+        
+        <!-- Action Icon -->
+        <span class="action-icon">{{ actionIcon(entry.actionCode) }}</span>
+
+        <!-- Log Message & Timestamp -->
+        <div class="flex-grow-1">
+          <p class="mb-0 small">{{ entry.message }}</p>
+          <span class="text-muted x-small">{{ relativeTime(entry.createdAt) }}</span>
+        </div>
+
+      </li>
+    </ul>
+  </div>
+
+  <!-- Empty State -->
+  <p *ngIf="activityLogs.length === 0 && !isLoading"
+     class="text-center text-muted small mb-0 mt-2">
+     No recent activity
+  </p>
+
+</div>

@@ -1,0 +1,105 @@
+<!-- |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+             task-form.html
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| -->
+
+<form [formGroup]="task_form" (ngSubmit)="save()" novalidate>
+
+  @if (errorMsg) {
+    <div class="alert alert-danger py-2 small rounded-3 mb-3">{{ errorMsg }}</div>
+  }
+
+  <!-- Title -->
+  <div class="mb-3">
+    <label class="form-label fw-semibold small">
+      Task Title <span class="text-danger">*</span>
+    </label>
+    <input class="form-control rounded-3"
+           placeholder="What needs to be done?"
+           formControlName="title"
+           [class.is-invalid]="task_form.get('title')?.touched && task_form.get('title')?.invalid" />
+    <div class="invalid-feedback">Title is required.</div>
+  </div>
+
+  <!-- Description -->
+  <div class="mb-3">
+    <label class="form-label fw-semibold small">Description</label>
+    <textarea class="form-control rounded-3"
+              rows="3"
+              placeholder="Optional description..."
+              formControlName="description"></textarea>
+  </div>
+
+  <!-- Row: Due Date & Status -->
+  <div class="row mb-3">
+    <div class="col">
+      <label class="form-label fw-semibold small">
+        Due Date <span class="text-danger">*</span>
+      </label>
+      <input type="date"
+             class="form-control rounded-3"
+             formControlName="dueDate"
+             [class.is-invalid]="task_form.get('dueDate')?.touched && task_form.get('dueDate')?.invalid" />
+      <div class="invalid-feedback">Due date is required.</div>
+    </div>
+
+    <div class="col">
+      <label class="form-label fw-semibold small">Status</label>
+      <select class="form-select rounded-3" formControlName="status">
+        <option value="TODO">📌 To-Do</option>
+        <option value="IN_PROGRESS">🔄 In Progress</option>
+        <option value="DONE">✅ Done</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Row: Priority & Assign To -->
+  <div class="row mb-3">
+    <div class="col">
+      <label class="form-label fw-semibold small">Priority</label>
+      @if (!isAssignToMe()) {
+        <select class="form-select rounded-3" formControlName="priority">
+          <option value="LOW">Low</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="HIGH">High</option>
+        </select>
+      } @else {
+        <input class="form-control rounded-3" placeholder="{{ task.priority }}" readonly />
+      }
+    </div>
+
+    <div class="col">
+      <label class="form-label fw-semibold small">Assign To</label>
+      @if (!isAssignToMe()) {
+        <select class="form-select rounded-3" formControlName="assignedToId">
+          @if (users !== null) {
+            @for (user of users; track user.id) {
+              <option [value]="user.id">{{ user.fullname }}</option>
+            }
+          }
+        </select>
+      } @else {
+        <input class="form-control rounded-3" placeholder="{{ task.assignedUserName }}" readonly />
+      }
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="d-flex gap-2">
+    <button type="submit"
+            class="btn btn-primary flex-grow-1 fw-semibold rounded-3"
+            [disabled]="task_form.invalid || isSaving">
+      @if (isSaving) {
+        <span class="spinner-border spinner-border-sm me-2"></span>Saving...
+      } @else {
+        {{ task ? '💾 Save Changes' : '➕ Create Task' }}
+      }
+    </button>
+
+    <button type="button"
+            class="btn btn-outline-secondary rounded-3"
+            (click)="cancel()">
+      Cancel
+    </button>
+  </div>
+
+</form>

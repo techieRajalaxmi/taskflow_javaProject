@@ -1,0 +1,72 @@
+/* |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+             task-details.css
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| */
+
+/* ====== Layout Width Improvement ====== */
+.container-fluid {
+  max-width: 14000px;
+}
+
+/* ====== Comments Section ====== */
+.comments-container {
+  max-height: 200px;       /* Adjust height as needed */
+  overflow-y: auto;        /* Enable vertical scrolling */
+  padding-right: 5px;      /* Prevent scrollbar overlap */
+}
+
+/* Scrollbar Styling */
+.comments-container::-webkit-scrollbar {
+  width: 6px;
+}
+.comments-container::-webkit-scrollbar-thumb {
+  background-color: #007bff; 
+  border-radius: 10px;
+}
+.comments-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+/* Comment Block */
+.comment-item {
+  transition: background 0.2s ease;
+  padding: 8px 6px;
+  border-radius: 8px;
+}
+.comment-item:hover {
+  background-color: #f8f9fa;
+}
+
+/* Author Name */
+.comment-author {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #212529;
+}
+
+/* Time */
+.comment-time {
+  font-size: 0.7rem;
+  color: #6c757d;
+  margin-left: 6px;
+}
+
+/* Comment Body */
+.comment-body {
+  font-size: 0.85rem;
+  color: #495057;
+  margin-top: 4px;
+}
+
+/* Utility Classes */
+.pointer {
+  cursor: pointer;
+}
+.disabled-text {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Modal Backdrop */
+.modal-backdrop-custom {
+  background: rgba(0,0,0,0.4);
+}

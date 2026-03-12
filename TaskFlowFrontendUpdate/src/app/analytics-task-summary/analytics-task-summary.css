@@ -1,0 +1,41 @@
+/* |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+             analytics-task-summary.css
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| */
+
+.summary-container {
+  background-color: transparent;
+}
+
+/* Stat Cards Elevation */
+.stat-card {
+  transition: transform 0.2s ease;
+  background: white;
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+}
+
+.bg-primary-subtle { background-color: #eef2ff !important; }
+.bg-danger-subtle { background-color: #fff1f2 !important; }
+.bg-warning-subtle { background-color: #fffbeb !important; }
+.bg-info-subtle { background-color: #f0f9ff !important; }
+
+/* Chart Cards */
+.chart-card {
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+}
+
+canvas {
+  max-width: 100% !important;
+  margin-top: auto;
+}
+
+h6 {
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #475569;
+}
+
