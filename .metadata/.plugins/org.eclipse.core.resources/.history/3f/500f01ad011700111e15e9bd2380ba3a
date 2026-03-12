@@ -1,0 +1,174 @@
+// TaskService.java
+package main.service;
+
+import main.dto.TaskRequestDTO;
+import main.dto.TaskResponse;
+import main.entity.TaskEntity;
+import main.entity.TaskPriority;
+//import main.entity.TaskDTO;
+import main.entity.TaskStatus;
+import main.entity.UserEntity;
+import main.repository.TaskRepository;
+import main.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class TaskService {
+
+    @Autowired private TaskRepository taskRepository;
+    @Autowired private UserRepository userRepository;
+
+    // ── Helper ────────────────────────────────────────────
+    private UserEntity requireUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found: " + email));
+    }
+   
+    public boolean existsById(Long id) {
+    	return taskRepository.existsById(id);
+    }
+    // ── CRUD ──────────────────────────────────────────────
+
+    public List<TaskResponse> getAllTasksAssignToMe(String email) {
+        List<TaskResponse> taskRes = new LinkedList<>();
+        
+        // Fetch tasks for the given user
+        List<TaskEntity> tasks = taskRepository.findByAssignedTo(requireUser(email));
+        
+        // Convert each Task entity into a TaskResponse DTO
+        for (TaskEntity task : tasks) {
+            TaskResponse response = new TaskResponse(
+                task.getId(),
+                task.getTitle(),
+                task.getDescription(),
+                task.getDueDate(),
+                task.getStatus(),
+                task.getUser() != null ? task.getUser().getId() : null,
+                task.getAssignedTo() != null ? task.getAssignedTo().getId() : null,
+                task.getPriority(),
+                task.getCreatedAt(),
+                task.getUpdatedAt()
+            );
+            taskRes.add(response);
+        }
+        
+        return taskRes;
+    }
+    
+    public List<TaskResponse> getAllTasks(String email) {
+        List<TaskResponse> taskRes = new LinkedList<>();
+        
+        // Fetch tasks for the given user
+        List<TaskEntity> tasks = taskRepository.findByUser(requireUser(email));
+        
+        // Convert each Task entity into a TaskResponse DTO
+        for (TaskEntity task : tasks) {
+            TaskResponse response = new TaskResponse(
+                task.getId(),
+                task.getTitle(),
+                task.getDescription(),
+                task.getDueDate(),
+                task.getStatus(),
+                task.getUser() != null ? task.getUser().getId() : null,
+                task.getAssignedTo() != null ? task.getAssignedTo().getId() : null,
+                task.getPriority(),
+                task.getCreatedAt(),
+                task.getUpdatedAt()
+            );
+            taskRes.add(response);
+        }
+        
+        return taskRes;
+    }
+
+    public TaskEntity createTask(TaskRequestDTO dto, String email) {
+        // Validate required fields
+        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+            throw new IllegalArgumentException("Title is required");
+        }
+        if (dto.getDueDate() == null) {
+            throw new IllegalArgumentException("Due date is required");
+        }
+
+        TaskEntity task = new TaskEntity();
+        task.setTitle(dto.getTitle());
+        task.setDescription(dto.getDescription());
+        task.setDueDate(dto.getDueDate());
+
+        // Set priority (default MEDIUM if null)
+        task.setPriority(dto.getPriority() != null ? dto.getPriority() : TaskPriority.MEDIUM);
+
+        // Set assigned user if provided
+        if (dto.getAssignedToId() != null) {
+            UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+                    .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+            task.setAssignedTo(assignedTo);
+        }
+
+        // Set status (default TODO if null)
+        task.setStatus(dto.getStatus() != null ? dto.getStatus() : TaskStatus.TODO);
+
+        // Set owner user
+        task.setUser(requireUser(email));
+
+        return taskRepository.save(task);
+    }
+//    getTaskAssignToMe
+
+    public Optional<TaskEntity> getTaskById(Long id, String email) {
+        return taskRepository.findByIdAndUser(id, requireUser(email));
+    }
+
+    public TaskEntity updateTask(Long id, TaskRequestDTO dto, String email) {
+        // Fetch the task owned by the user
+        TaskEntity task = getTaskById(id, email)
+                .orElseThrow(() -> new RuntimeException("Task not found or access denied"));
+
+        // Validate and update title
+        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+            throw new IllegalArgumentException("Title is required");
+        }
+        task.setTitle(dto.getTitle());
+
+        // Update description if provided
+        if (dto.getDescription() != null) {
+            task.setDescription(dto.getDescription());
+        }
+
+        // Validate and update due date
+        if (dto.getDueDate() == null) {
+            throw new IllegalArgumentException("Due date is required");
+        }
+        task.setDueDate(dto.getDueDate());
+
+        // Update status if provided
+        if (dto.getStatus() != null) {
+            task.setStatus(dto.getStatus());
+        }
+
+        // Update assigned user if provided
+        if (dto.getAssignedToId() != null) {
+            UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+                    .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+            task.setAssignedTo(assignedTo);
+        }
+
+        // Update priority if provided
+        if (dto.getPriority() != null) {
+            task.setPriority(dto.getPriority());
+        }
+
+        return taskRepository.save(task);
+    }
+
+    public void deleteTask(Long id, String email) {
+        TaskEntity task = getTaskById(id, email)
+                .orElseThrow(() -> new RuntimeException("Task not found or access denied"));
+        taskRepository.delete(task);
+    }
+}

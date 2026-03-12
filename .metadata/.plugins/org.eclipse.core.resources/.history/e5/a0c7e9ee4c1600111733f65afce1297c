@@ -1,0 +1,53 @@
+// TaskService.java
+package main.service;
+
+import main.dto.TaskCommentDTO;
+import main.dto.TaskDTO;
+import main.entity.Task;
+import main.entity.TaskComments;
+//import main.entity.TaskDTO;
+import main.entity.TaskStatus;
+import main.entity.User;
+import main.repository.TaskCommentsRepository;
+import main.repository.TaskRepository;
+import main.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class TaskCommentsService {
+
+    @Autowired private TaskRepository taskRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private TaskCommentsRepository taskCommentsRepository;
+
+    // ── Helper ────────────────────────────────────────────
+    private User requireUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found: " + email));
+    }
+
+    // ── CRUD ──────────────────────────────────────────────
+
+    public List<TaskComments> getAllComments(Long taskId) {
+        return taskCommentsRepository.findAllByTask_IdOrderByCreatedAtAsc(taskId);
+    }
+
+    public TaskComments createTaskComment(TaskCommentDTO dto,long taskid, String autherEmail) {
+        TaskComments comment = new TaskComments();
+        comment.setAuthor(requireUser(autherEmail));
+        comment.setBody(dto.getBody());
+        comment.setTask(taskRepository.findById(dto.getTaskId()).get());
+        System.out.println("service");
+        return taskCommentsRepository.save(comment);
+    }
+
+    public void deleteTaskComment(Long id, String email) {
+        TaskComments comment = taskCommentsRepository.findByIdAndAuthor_Email(id, email)
+                .orElseThrow(() -> new RuntimeException("Comment not found or access denied"));
+        taskCommentsRepository.delete(comment);
+    }
+}

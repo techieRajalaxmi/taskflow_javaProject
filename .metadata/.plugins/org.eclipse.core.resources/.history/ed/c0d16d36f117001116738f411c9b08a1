@@ -1,0 +1,31 @@
+package main.controller;
+
+import main.entity.ActivityLogEntity;
+import main.entity.UserEntity;
+import main.service.ActivityLogService;
+//import main.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/activity")
+public class ActivityController {
+
+    @Autowired
+    private ActivityLogService activityLogService;
+
+    @Autowired
+    private UserService userService;
+
+    @GetMapping
+    public List<ActivityLogEntity> getActivity(Authentication authentication) {
+
+        UserEntity user =
+                userService.findByEmail(authentication.getName());
+
+        return activityLogService.getRecentActivity(user.getId());
+    }
+}

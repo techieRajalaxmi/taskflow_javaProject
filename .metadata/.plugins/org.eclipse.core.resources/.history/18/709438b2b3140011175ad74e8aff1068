@@ -1,0 +1,67 @@
+// TaskService.java
+package main.service;
+
+import main.dto.TaskDTO;
+import main.entity.Task;
+//import main.entity.TaskDTO;
+import main.entity.TaskStatus;
+import main.entity.User;
+import main.repository.TaskRepository;
+import main.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class TaskCommentsService {
+
+    @Autowired private TaskRepository taskRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private TaskCommentsRepository taskCommentsRepository;
+
+    // ── Helper ────────────────────────────────────────────
+    private User requireUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found: " + email));
+    }
+
+    // ── CRUD ──────────────────────────────────────────────
+
+    public List<Task> getAllTasks(String email) {
+        return taskRepository.findByUser(requireUser(email));
+    }
+
+    public Task createTask(TaskDTO dto, String email) {
+        Task task = new Task();
+        task.setTitle(dto.getTitle());
+        task.setDescription(dto.getDescription());
+        task.setDueDate(dto.getDueDate());
+        task.setStatus(dto.getStatus() != null ? dto.getStatus() : TaskStatus.TODO);
+        task.setUser(requireUser(email));
+        return taskRepository.save(task);
+    }
+
+    public Optional<Task> getTaskById(Long id, String email) {
+        return taskRepository.findByIdAndUser(id, requireUser(email));
+    }
+
+    public Task updateTask(Long id, TaskDTO dto, String email) {
+        Task task = getTaskById(id, email)
+                .orElseThrow(() -> new RuntimeException("Task not found or access denied"));
+        task.setTitle(dto.getTitle());
+        task.setDescription(dto.getDescription());
+        task.setDueDate(dto.getDueDate());
+        if (dto.getStatus() != null) {
+            task.setStatus(dto.getStatus());
+        }
+        return taskRepository.save(task);
+    }
+
+    public void deleteTask(Long id, String email) {
+        Task task = getTaskById(id, email)
+                .orElseThrow(() -> new RuntimeException("Task not found or access denied"));
+        taskRepository.delete(task);
+    }
+}

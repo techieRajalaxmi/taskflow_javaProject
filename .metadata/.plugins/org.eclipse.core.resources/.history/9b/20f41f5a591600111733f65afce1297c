@@ -1,0 +1,25 @@
+package main.dto;
+
+
+
+import java.time.LocalDateTime;
+
+public class CommentResponse {
+
+ private Long id;
+ private String body;
+ private String authorName;
+ private LocalDateTime created;
+
+ public CommentResponse(Long id, String body, String authorName, LocalDateTime created) {
+     this.id = id;
+     this.body = body;
+     this.authorName = authorName;
+     this.created = created;
+ }
+
+ public Long getId() { return id; }
+ public String getBody() { return body; }
+ public String getAuthorName() { return authorName; }
+ public LocalDateTime getCreated() { return created; }
+}

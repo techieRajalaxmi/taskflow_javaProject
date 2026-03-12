@@ -1,0 +1,76 @@
+// TaskService.java
+package main.service;
+
+import main.dto.CommentResponse;
+import main.dto.TaskCommentDTO;
+import main.dto.TaskDTO;
+import main.entity.Task;
+import main.entity.TaskComments;
+//import main.entity.TaskDTO;
+import main.entity.TaskStatus;
+import main.entity.User;
+import main.repository.TaskCommentsRepository;
+import main.repository.TaskRepository;
+import main.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class TaskCommentsService {
+
+    @Autowired private TaskRepository taskRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private TaskCommentsRepository taskCommentsRepository;
+
+    // ── Helper ────────────────────────────────────────────
+    private User requireUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found: " + email));
+    }
+
+    // ── CRUD ──────────────────────────────────────────────
+
+    public List<TaskComments> getAllComments(Long taskId) {
+        return taskCommentsRepository.findAllByTask_IdOrderByCreatedAtAsc(taskId);
+    }
+
+    public CommentResponse createTaskComment(TaskCommentDTO dto,
+            long taskid,
+            String authorEmail) {
+
+// 1️⃣ Get Task safely
+Task task = taskRepository.findById(taskid)
+.orElseThrow(() -> new RuntimeException("Task not found"));
+
+// 2️⃣ Get User from email
+User author = requireUser(authorEmail);
+
+// 3️⃣ Create Comment
+TaskComments comment = new TaskComments();
+comment.setAuthor(author);
+comment.setBody(dto.getBody());
+comment.setTask(task);
+
+System.out.println("service");
+
+// 4️⃣ Save Comment
+TaskComments saved = taskCommentsRepository.save(comment);
+
+// 5️⃣ Return Response DTO
+return new CommentResponse(
+saved.getId(),
+saved.getBody(),
+saved.getAuthor().getFullname(),  // change if needed
+saved.getCreatedAt()
+);
+}
+
+    public void deleteTaskComment(Long id, String email) {
+        TaskComments comment = taskCommentsRepository.findByIdAndAuthor_Email(id, email)
+                .orElseThrow(() -> new RuntimeException("Comment not found or access denied"));
+        taskCommentsRepository.delete(comment);
+    }
+}

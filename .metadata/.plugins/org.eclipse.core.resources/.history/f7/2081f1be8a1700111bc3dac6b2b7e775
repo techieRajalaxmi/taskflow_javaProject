@@ -1,0 +1,96 @@
+package main.controller;
+
+import jakarta.validation.Valid;
+import main.dto.CommentRequestDTO;
+import main.dto.CommentResponseDTO;
+import main.service.CommentsService;
+import main.service.TaskService;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@CrossOrigin(origins = "*")
+@RestController
+@RequestMapping("/api")
+public class CommentsController {
+
+    @Autowired 
+    private CommentsService commentsService;
+
+    @Autowired 
+    private TaskService taskService;
+
+    /**
+     * GET /api/tasks/{taskId}/comments
+     * Get all comments for a specific task
+     */
+    @GetMapping("/tasks/{taskId}/comments")
+    public ResponseEntity<List<CommentResponseDTO>> getComments(
+            @PathVariable Long taskId) {
+
+        List<CommentResponseDTO> comments =
+                commentsService.getAllComments(taskId);
+
+        return ResponseEntity.ok(comments);
+    }
+
+    /**
+     * POST /api/tasks/{taskId}/comments
+     * Create a new comment for a specific task
+     */
+    @PostMapping("/tasks/{taskId}/comments")
+    public ResponseEntity<?> createComment(
+            @Valid @RequestBody CommentRequestDTO dto,
+            @PathVariable Long taskId,
+            Authentication authentication) {
+
+        // Check if task exists
+        if (!taskService.existsById(taskId)) {
+            return ResponseEntity.status(404)
+                    .body(Map.of("message", "Task not found"));
+        }
+
+        try {
+            CommentResponseDTO createdComment =
+                    commentsService.createTaskComment(
+                            dto,
+                            taskId,
+                            authentication.getName()
+                    );
+
+            return ResponseEntity.status(201).body(createdComment);
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(403)
+                    .body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    /**
+     * DELETE /api/comments/{commentId}
+     * Delete a specific comment
+     */
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<?> deleteComment(
+            @PathVariable Long commentId,
+            Authentication authentication) {
+
+        try {
+            commentsService.deleteTaskComment(
+                    commentId,
+                    authentication.getName()
+            );
+
+            return ResponseEntity.noContent().build(); // 204
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(403)
+                    .body(Map.of("message", e.getMessage()));
+        }
+    }
+}

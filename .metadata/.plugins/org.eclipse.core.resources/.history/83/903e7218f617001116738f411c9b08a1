@@ -1,0 +1,24 @@
+package main.service;
+
+import main.entity.ActivityLogEntity;
+import main.repository.ActivityLogRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ActivityLogService {
+
+    @Autowired
+    private ActivityLogRepository repository;
+
+    public List<ActivityLogEntity> getRecentActivity(String email) {
+
+        return repository.findRecentActivityForUser(
+                email,
+                PageRequest.of(0, 20)
+        );
+    }
+}

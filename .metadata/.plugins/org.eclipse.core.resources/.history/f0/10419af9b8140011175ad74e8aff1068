@@ -1,0 +1,75 @@
+// TaskController.java
+package main.controller;
+
+import jakarta.validation.Valid;
+import main.dto.TaskDTO;
+import main.entity.Task;
+import main.entity.TaskComments;
+import main.service.TaskCommentsService;
+//import main.entity.TaskDTO;
+import main.service.TaskService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+@CrossOrigin(origins = "*")
+@RestController
+@RequestMapping("/api/tasks")
+public class TaskCommentsController {
+
+    @Autowired
+    private TaskCommentsService taskCommentsService;
+
+    /** GET /api/tasks — all tasks for logged-in user */
+    @GetMapping("/{taskId}/comments")
+    public ResponseEntity<List<TaskComments>> getAllCommentsofTask(@PathVariable Long taskId) {
+        return ResponseEntity.ok(taskCommentsService.getAllComments(taskId);
+    }
+
+    /** POST /api/tasks — create a new task */
+    @PostMapping
+    public ResponseEntity<?> createTask(@Valid @RequestBody TaskDTO dto,
+                                        Authentication auth) {
+        Task task = taskService.createTask(dto, auth.getName());
+        return ResponseEntity.status(201).body(task);
+    }
+
+    /** GET /api/tasks/{id} — get a specific task */
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getTask(@PathVariable Long id,
+                                     Authentication auth) {
+        return taskService.getTaskById(id, auth.getName())
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** PUT /api/tasks/{id} — update a task */
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateTask(@PathVariable Long id,
+                                        @Valid @RequestBody TaskDTO dto,
+                                        Authentication auth) {
+        try {
+            Task updated = taskService.updateTask(id, dto, auth.getName());
+            return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(403)
+                    .body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    /** DELETE /api/tasks/{id} — delete a task */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteTask(@PathVariable Long id,
+                                        Authentication auth) {
+        try {
+            taskService.deleteTask(id, auth.getName());
+            return ResponseEntity.noContent().build(); // 204
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(403)
+                    .body(Map.of("message", e.getMessage()));
+        }
+    }
+}

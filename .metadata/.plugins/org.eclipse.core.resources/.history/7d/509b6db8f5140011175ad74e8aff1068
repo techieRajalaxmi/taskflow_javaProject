@@ -1,0 +1,56 @@
+// UserController.java
+package main.controller;
+
+import jakarta.validation.Valid;
+import main.dto.AuthResponse;
+import main.dto.UserDTO;
+import main.dto.UserIdNameResponseDTO;
+//import main.entity.AuthResponse;
+import main.entity.User;
+//import main.entity.UserDTO;
+import main.service.UserAuth;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+@CrossOrigin(origins = "*")
+@RestController
+@RequestMapping("/api")
+public class UserController {
+
+    @Autowired
+    private UserAuth service;
+    
+    @GetMapping("/users")
+    public ResponseEntity<List<UserIdNameResponseDTO>> findUsersForAssign(){
+    	return ResponseEntity.ok(service.findAllUsers());
+    }
+    
+    @GetMapping("/users/{userId}")
+    public ResponseEntity<?> findUserNameById(@PathVariable Long userId){
+    	return ResponseEntity.ok(service.findUserFullName(userId));
+    }
+
+    @PostMapping("/auth/register")
+    public ResponseEntity<?> register(@Valid @RequestBody UserDTO dto) {
+        String result = service.register(dto);
+        if ("EMAIL_EXISTS".equals(result)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Email already exists. Please use a different email."));
+        }
+        return ResponseEntity.status(201)
+                .body(Map.of("message", "Registered successfully! Please log in."));
+    }
+
+    @PostMapping("/auth/login")
+    public ResponseEntity<?> login(@RequestBody User user) {
+        AuthResponse res = service.login(user.getEmail(), user.getPassword());
+        if (res != null) {
+            return ResponseEntity.ok(res);
+        }
+        return ResponseEntity.status(401)
+                .body(Map.of("message", "Invalid email or password. Please try again."));
+    }
+}

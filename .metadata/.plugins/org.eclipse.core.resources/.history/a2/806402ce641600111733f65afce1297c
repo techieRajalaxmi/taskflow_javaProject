@@ -1,0 +1,26 @@
+// TaskRepository.java
+package main.repository;
+
+import main.entity.TaskComments;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface TaskCommentsRepository extends JpaRepository<TaskComments, Long> {
+//	List<TaskComments> findAllByTaskOrderByCreatedAtAsc(Task task); 
+	List<TaskComments> findAllByTask_IdOrderByCreatedAtAsc(Long taskId);
+	Optional<TaskComments> findByIdAndAuthor_Email(Long taskId,String email);
+	
+	@Query("""
+		       SELECT c FROM TaskComments c
+		       JOIN FETCH c.author
+		       WHERE c.task.id = :taskId
+		       ORDER BY c.createdAt ASC
+		       """)
+		List<TaskComments> findAllCommentsWithAuthor(@Param("taskId") Long taskId);
+}

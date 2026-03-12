@@ -1,0 +1,20 @@
+// UserDTO.java
+package main.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public class UserIdNameResponseDTO {
+	
+	private Long id;
+    private String fullname;
+
+    
+
+    public String getFullname() { return fullname; }
+    public void setFullname(String fullname) { this.fullname = fullname; }
+
+    public Long getEmail() { return id; }
+    public void setEmail(Long id) { this.id = id; }
+}

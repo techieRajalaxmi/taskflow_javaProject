@@ -1,0 +1,46 @@
+// TaskDTO.java
+package main.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import main.entity.TaskStatus;
+
+import java.time.LocalDate;
+
+public class TaskCommentDTO {
+
+	@NotBlank(message = "Title is required")
+    private Task task;
+    
+//    @NotBlank(message = "Title is required")
+//    private String autherId;
+    
+    @NotNull(message = "Body is required")
+    private String body;
+
+	public Task getTaskId() {
+		return task;
+	}
+
+	public void setTaskId(Task taskId) {
+		this.task = taskId;
+	}
+
+//	public String getAutherId() {
+//		return autherId;
+//	}
+//
+//	public void setAutherId(String autherId) {
+//		this.autherId = autherId;
+//	}
+
+	public String getBody() {
+		return body;
+	}
+
+	public void setBody(String body) {
+		this.body = body;
+	}
+
+
+}

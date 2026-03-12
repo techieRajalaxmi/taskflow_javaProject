@@ -1,0 +1,16 @@
+package main.repository;
+
+import main.entity.ActivityLogEntity;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface ActivityLogRepository
+        extends JpaRepository<ActivityLogEntity, Long> {
+
+    List<ActivityLogEntity>
+    findByActor_IdOrderByCreatedAtDesc(
+            Long actorId,
+            Pageable pageable
+    );
+}

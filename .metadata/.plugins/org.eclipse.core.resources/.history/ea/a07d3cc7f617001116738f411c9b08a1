@@ -1,0 +1,565 @@
+// TaskService.java
+package main.service;
+
+import main.dto.TaskRequestDTO;
+import main.dto.TaskResponseDTO;
+import main.dto.TaskSummaryDTO;
+import main.entity.ActionCode;
+import main.entity.TaskEntity;
+import main.entity.TaskPriority;
+import main.entity.TaskStatus;
+import main.entity.UserEntity;
+import main.repository.TaskRepository;
+import main.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class TaskService {
+
+    @Autowired private TaskRepository taskRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private ActivityLogService activityLogService;
+
+    // ── Helper ────────────────────────────────────────────
+    private UserEntity requireUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found: " + email));
+    }
+   
+    public boolean existsById(Long id) {
+    	return taskRepository.existsById(id);
+    }
+    // ── CRUD ──────────────────────────────────────────────
+    @Transactional(readOnly = true)
+    public TaskSummaryDTO getTaskSummary(String email) {
+
+        long total = taskRepository.countTotal(email);
+
+        long todo = taskRepository.countTodo(email);
+        long inProgress = taskRepository.countInProgress(email);
+        long done = taskRepository.countDone(email);
+
+        long high = taskRepository.countHigh(email);
+        long medium = taskRepository.countMedium(email);
+        long low = taskRepository.countLow(email);
+
+        long overdue = taskRepository.countOverdue(email);
+
+        LocalDateTime sevenDaysAgo = LocalDateTime.now().minusDays(7);
+
+        long thisWeek = taskRepository.countTasksThisWeek(email, sevenDaysAgo);
+        
+        double completionRate = 0.0;
+
+        if (total > 0) {
+            completionRate = ((double) done / total) * 100.0;
+            completionRate = Math.round(completionRate * 10.0) / 10.0; // 1 decimal
+        }
+
+        TaskSummaryDTO.StatusSummary statusSummary =new TaskSummaryDTO.StatusSummary((int) todo, (int) inProgress, (int) done);
+
+        TaskSummaryDTO.PrioritySummary prioritySummary =new TaskSummaryDTO.PrioritySummary((int) high, (int) medium, (int) low);
+
+        TaskSummaryDTO summary =new TaskSummaryDTO((int) total, statusSummary, prioritySummary);
+
+        summary.setCompletionRate(completionRate);
+        summary.setOverdueCount((int) overdue);
+        summary.setTasksThisWeek((int) thisWeek);
+
+        return summary;
+    }
+    
+    public List<TaskResponseDTO> getAllTasksAssignToMe(String email) {
+        List<TaskResponseDTO> taskRes = new LinkedList<>();
+        
+        // Fetch tasks for the given user
+        List<TaskEntity> tasks = taskRepository.findByAssignedTo(requireUser(email));
+        
+        // Convert each Task entity into a TaskResponse DTO
+        for (TaskEntity task : tasks) {
+            TaskResponseDTO response = new TaskResponseDTO(
+                task.getId(),
+                task.getTitle(),
+                task.getDescription(),
+                task.getDueDate(),
+                task.getStatus(),
+                task.getUser() != null ? task.getUser().getId() : null,
+//                      task.getAssignedTo() != null ? task.getAssignedTo().getId() : null,
+//                      task.getAssignedTo() != null ? task.getAssignedTo().getFullname():null,
+                      task.getAssignedToId(),
+                      task.getAssignedToName(),
+                task.getPriority(),
+                task.getCreatedAt(),
+                task.getUpdatedAt()
+            );
+            taskRes.add(response);
+        }
+        
+        return taskRes;
+    }
+    
+    public List<TaskResponseDTO> getAllTasks(String email) {
+        List<TaskResponseDTO> taskRes = new LinkedList<>();
+        
+        // Fetch tasks for the given user
+        List<TaskEntity> tasks = taskRepository.findByUser(requireUser(email));
+        
+        // Convert each Task entity into a TaskResponse DTO
+        for (TaskEntity task : tasks) {
+            TaskResponseDTO response = new TaskResponseDTO(
+                task.getId(),
+                task.getTitle(),
+                task.getDescription(),
+                task.getDueDate(),
+                task.getStatus(),
+                task.getUser() != null ? task.getUser().getId() : null,
+//                task.getAssignedTo() != null ? task.getAssignedTo().getId() : null,
+//                task.getAssignedTo() != null ? task.getAssignedTo().getFullname():null,
+                task.getAssignedToId(),
+                task.getAssignedToName(),
+                task.getPriority(),
+                task.getCreatedAt(),
+                task.getUpdatedAt()
+            );
+            taskRes.add(response);
+        }
+        
+        return taskRes;
+    }
+
+    public TaskEntity createTask(TaskRequestDTO dto, String email) {
+        // Validate required fields
+        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+            throw new IllegalArgumentException("Title is required");
+        }
+        if (dto.getDueDate() == null) {
+            throw new IllegalArgumentException("Due date is required");
+        }
+
+        TaskEntity task = new TaskEntity();
+        task.setTitle(dto.getTitle());
+        task.setDescription(dto.getDescription());
+        task.setDueDate(dto.getDueDate());
+
+        // Set priority (default MEDIUM if null)
+        task.setPriority(dto.getPriority() != null ? dto.getPriority() : TaskPriority.MEDIUM);
+
+        // Set assigned user if provided
+        if (dto.getAssignedToId() != null) {
+            UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+                    .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+            task.setAssignedTo(assignedTo);
+        }
+
+        // Set status (default TODO if null)
+        task.setStatus(dto.getStatus() != null ? dto.getStatus() : TaskStatus.TODO);
+
+        // Set owner user
+        task.setUser(requireUser(email));
+
+        task = taskRepository.save(task);
+        activityLogService.logAction(
+                task,
+                email,
+                ActionCode.TASK_CREATED,
+                email + " created task \"" + saved.getTitle() + "\""
+        );
+        return task;
+    }
+//    getTaskAssignToMe
+
+    public Optional<TaskEntity> getTaskById(Long id, String email) {
+        return taskRepository.findByIdAndUser(id, requireUser(email));
+    }
+    
+    public void deleteTask(Long id, String email) {
+        TaskEntity task = getTaskById(id, email)
+                .orElseThrow(() -> new RuntimeException("Task not found or access denied"));
+        taskRepository.delete(task);
+    }
+    @Transactional
+  public TaskEntity updateTask(Long taskId, TaskRequestDTO dto, String email) {
+	  System.out.println("Enter Update Service Method     "+taskRepository.existsById(taskId));
+	  System.out.println(taskRepository.findById(taskId).get().toString());
+      // Get task by ID only (not filtering by email here)
+      TaskEntity task = taskRepository.findById(taskId)
+              .orElseThrow(() -> new RuntimeException("Task not found"));
+      System.out.println(task.toString());
+      boolean isOwner = task.getUser().getEmail().equals(email);
+      boolean isAssignedUser = task.getAssignedTo() != null &&
+                               task.getAssignedTo().getEmail().equals(email);
+
+      // ❌ If not owner and not assigned user → deny
+      if (!isOwner && !isAssignedUser) {
+    	  System.out.println("Task not found or access denied");
+          throw new RuntimeException("Task not found or access denied");
+      }
+
+      // ✅ If assigned user (but NOT owner) → only status update allowed
+      if (isAssignedUser && !isOwner) {
+
+          if (dto.getStatus() == null) {
+        	  System.out.println("Only status can be updated");
+              throw new IllegalArgumentException("Only status can be updated");
+          }
+
+          task.setStatus(dto.getStatus());
+          return taskRepository.save(task);
+      }
+
+      // ✅ If owner → full update allowed
+
+      if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+          throw new IllegalArgumentException("Title is required");
+      }
+      task.setTitle(dto.getTitle());
+
+      if (dto.getDescription() != null) {
+          task.setDescription(dto.getDescription());
+      }
+
+      if (dto.getDueDate() == null) {
+          throw new IllegalArgumentException("Due date is required");
+      }
+      task.setDueDate(dto.getDueDate());
+
+      if (dto.getStatus() != null) {
+          task.setStatus(dto.getStatus());
+      }
+
+      if (dto.getAssignedToId() != null) {
+          UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+                  .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+          task.setAssignedTo(assignedTo);
+      }
+
+      if (dto.getPriority() != null) {
+          task.setPriority(dto.getPriority());
+      }
+
+      return taskRepository.save(task);
+  }
+    
+//    public TaskEntity updateTask(Long taskId, TaskRequestDTO dto, String email) {
+//    	///////////////////// if email user not match Task user can update all or if  match Task assignedTo can update status otherwise "Task not found or access denied"
+//        // Fetch the task owned by the user
+//        TaskEntity task = getTaskById(taskId, email)
+//                .orElseThrow(() -> new RuntimeException("Task not found or access denied"));
+//
+//        // Validate and update title
+//        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+//            throw new IllegalArgumentException("Title is required");
+//        }
+//        task.setTitle(dto.getTitle());
+//
+//        // Update description if provided
+//        if (dto.getDescription() != null) {
+//            task.setDescription(dto.getDescription());
+//        }
+//
+//        // Validate and update due date
+//        if (dto.getDueDate() == null) {
+//            throw new IllegalArgumentException("Due date is required");
+//        }
+//        task.setDueDate(dto.getDueDate());
+//
+//        // Update status if provided
+//        if (dto.getStatus() != null) {
+//            task.setStatus(dto.getStatus());
+//        }
+//
+//        // Update assigned user if provided
+//        if (dto.getAssignedToId() != null) {
+//            UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+//                    .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+//            task.setAssignedTo(assignedTo);
+//        }
+//
+//        // Update priority if provided
+//        if (dto.getPriority() != null) {
+//            task.setPriority(dto.getPriority());
+//        }
+//
+//        return taskRepository.save(task);
+//    }
+
+//    public TaskEntity updateTask(Long taskId, TaskRequestDTO dto, String email) {
+//
+//        // Get task by ID only (not filtering by email here)
+//        TaskEntity task = taskRepository.findById(taskId)
+//                .orElseThrow(() -> new RuntimeException("Task not found"));
+//
+//        boolean isOwner = task.getUser().getEmail().equals(email);
+//        boolean isAssignedUser = task.getAssignedTo() != null &&
+//                                 task.getAssignedTo().getEmail().equals(email);
+//
+//        // ❌ If not owner and not assigned user → deny
+//        if (!isOwner && !isAssignedUser) {
+//            throw new RuntimeException("Task not found or access denied");
+//        }
+//
+//        // ✅ If assigned user (but NOT owner) → only status update allowed
+//        if (isAssignedUser && !isOwner) {
+//
+//            if (dto.getStatus() == null) {
+//                throw new IllegalArgumentException("Only status can be updated");
+//            }
+//
+//            task.setStatus(dto.getStatus());
+//            return taskRepository.save(task);
+//        }
+//
+//        // ✅ If owner → full update allowed
+//
+//        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+//            throw new IllegalArgumentException("Title is required");
+//        }
+//        task.setTitle(dto.getTitle());
+//
+//        if (dto.getDescription() != null) {
+//            task.setDescription(dto.getDescription());
+//        }
+//
+//        if (dto.getDueDate() == null) {
+//            throw new IllegalArgumentException("Due date is required");
+//        }
+//        task.setDueDate(dto.getDueDate());
+//
+//        if (dto.getStatus() != null) {
+//            task.setStatus(dto.getStatus());
+//        }
+//
+//        if (dto.getAssignedToId() != null) {
+//            UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+//                    .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+//            task.setAssignedTo(assignedTo);
+//        }
+//
+//        if (dto.getPriority() != null) {
+//            task.setPriority(dto.getPriority());
+//        }
+//
+//        return taskRepository.save(task);
+//    }
+  
+  
+  
+  
+//  public TaskEntity updateTask(Long taskId, TaskRequestDTO dto, String email) {
+//
+//	    TaskEntity task = taskRepository.findById(taskId)
+//	            .orElseThrow(() -> new RuntimeException("Task not found"));
+//
+//	    boolean isOwner = task.getUser().getEmail().equals(email);
+//	    boolean isAssignedUser = task.getAssignedTo() != null &&
+//	                             task.getAssignedTo().getEmail().equals(email);
+//
+//	    // ❌ If not owner and not assigned user → deny
+//	    if (!isOwner && !isAssignedUser) {
+//	        throw new RuntimeException("Task not found or access denied");
+//	    }
+//
+//	    // =====================================================
+//	    // ✅ ASSIGNED USER → ONLY STATUS UPDATE
+//	    // =====================================================
+//	    if (isAssignedUser && !isOwner) {
+//
+//	        // Only status allowed
+//	        if (dto.getStatus() == null ||
+//	            dto.getTitle() != null ||
+//	            dto.getDescription() != null ||
+//	            dto.getDueDate() != null ||
+//	            dto.getAssignedToId() != null ||
+//	            dto.getPriority() != null) {
+//
+//	            throw new RuntimeException("Assigned user can only update status");
+//	        }
+//
+//	        task.setStatus(dto.getStatus());
+//	        task.setUpdatedAt(LocalDateTime.now());
+//
+//	        return taskRepository.save(task);
+//	    }
+//
+//	    // =====================================================
+//	    // ✅ OWNER → FULL UPDATE
+//	    // =====================================================
+//
+//	    if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+//	        throw new IllegalArgumentException("Title is required");
+//	    }
+//	    task.setTitle(dto.getTitle());
+//
+//	    if (dto.getDescription() != null) {
+//	        task.setDescription(dto.getDescription());
+//	    }
+//
+//	    if (dto.getDueDate() == null) {
+//	        throw new IllegalArgumentException("Due date is required");
+//	    }
+//	    task.setDueDate(dto.getDueDate());
+//
+//	    if (dto.getStatus() != null) {
+//	        task.setStatus(dto.getStatus());
+//	    }
+//
+//	    if (dto.getAssignedToId() != null) {
+//	        UserEntity assignedTo = userRepository.findById(dto.getAssignedToId())
+//	                .orElseThrow(() -> new IllegalArgumentException("Assigned user not found"));
+//	        task.setAssignedTo(assignedTo);
+//	    }
+//
+//	    if (dto.getPriority() != null) {
+//	        task.setPriority(dto.getPriority());
+//	    }
+//
+//	    task.setUpdatedAt(LocalDateTime.now());
+//
+//	    return taskRepository.save(task);
+//	}
+  @Transactional
+  public TaskEntity updateTaskTest(Long taskId, TaskRequestDTO dto, String email) {
+
+	    System.out.println("========== ENTER updateTask METHOD ==========");
+
+	    // 1️⃣ Check taskId
+	    if (taskId == null) {
+	        System.out.println("❌ taskId is NULL");
+	        return null;
+	    } else {
+	        System.out.println("✅ taskId = " + taskId);
+	    }
+
+	    // 2️⃣ Check DTO
+	    if (dto == null) {
+	        System.out.println("❌ TaskRequestDTO is NULL");
+	        return null;
+	    } else {
+	        System.out.println("✅ DTO received: " + dto.toString());
+	    }
+
+	    // 3️⃣ Check email
+	    if (email == null || email.isBlank()) {
+	        System.out.println("❌ Email is NULL or Blank");
+	        return null;
+	    } else {
+	        System.out.println("✅ Email = " + email);
+	    }
+
+	    // 4️⃣ Check if task exists
+	    boolean exists = taskRepository.existsById(taskId);
+	    System.out.println("Task exists in DB? -> " + exists);
+
+	    if (!exists) {
+	        System.out.println("❌ Task does NOT exist");
+	        return null;
+	    }
+
+	    // 5️⃣ Fetch task safely
+	    Optional<TaskEntity> optionalTask = taskRepository.findById(taskId);
+
+	    if (optionalTask.isEmpty()) {
+	        System.out.println("❌ Optional is EMPTY (unexpected case)");
+	        return null;
+	    }
+
+	    TaskEntity task = optionalTask.get();
+	    System.out.println("✅ Task fetched successfully");
+	    System.out.println("Task ID: " + task.getId());
+	    System.out.println("Task Title: " + task.getTitle());
+	    try {
+	        System.out.println("User object: " + task.getUser());
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	    }
+	    // 6️⃣ Check owner
+	    if (task.getUser() == null) {
+	        System.out.println("❌ Task user (owner) is NULL");
+	    } else {
+	        System.out.println("Task owner email: " + task.getUser().getEmail());
+	    }
+
+	    // 7️⃣ Check assigned user
+	    if (task.getAssignedTo() == null) {
+	        System.out.println("ℹ️ Task is NOT assigned to anyone");
+	    } else {
+	        System.out.println("Task assigned to: " + task.getAssignedTo().getEmail());
+	    }
+
+	    boolean isOwner = task.getUser() != null &&
+	                      task.getUser().getEmail().equals(email);
+
+	    boolean isAssignedUser = task.getAssignedTo() != null &&
+	                             task.getAssignedTo().getEmail().equals(email);
+
+	    System.out.println("Is Owner? -> " + isOwner);
+	    System.out.println("Is Assigned User? -> " + isAssignedUser);
+
+	    // 8️⃣ Permission Check
+	    if (!isOwner && !isAssignedUser) {
+	        System.out.println("❌ Access Denied: Not owner and not assigned user");
+	        return null;
+	    }
+
+	    // 9️⃣ Assigned user but not owner
+	    if (isAssignedUser && !isOwner) {
+	        System.out.println("⚠️ Assigned user updating task");
+
+	        if (dto.getStatus() == null) {
+	            System.out.println("❌ Assigned user tried to update without status");
+	            return null;
+	        } else {
+	            System.out.println("✅ Status provided: " + dto.getStatus());
+	        }
+	    }
+
+	    // 🔟 Owner update case
+	    if (isOwner) {
+	        System.out.println("✅ Owner updating task");
+
+	        if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+	            System.out.println("❌ Title is missing");
+	        } else {
+	            System.out.println("New Title: " + dto.getTitle());
+	        }
+
+	        if (dto.getDescription() == null) {
+	            System.out.println("ℹ️ Description is NULL");
+	        } else {
+	            System.out.println("New Description: " + dto.getDescription());
+	        }
+
+	        if (dto.getDueDate() == null) {
+	            System.out.println("❌ DueDate is NULL");
+	        } else {
+	            System.out.println("New DueDate: " + dto.getDueDate());
+	        }
+
+	        if (dto.getPriority() == null) {
+	            System.out.println("ℹ️ Priority is NULL");
+	        } else {
+	            System.out.println("New Priority: " + dto.getPriority());
+	        }
+
+	        if (dto.getAssignedToId() == null) {
+	            System.out.println("ℹ️ assignedToId is NULL");
+	        } else {
+	            System.out.println("assignedToId = " + dto.getAssignedToId());
+
+	            boolean assignedExists = userRepository.existsById(dto.getAssignedToId());
+	            System.out.println("Assigned user exists? -> " + assignedExists);
+	        }
+	    }
+
+	    System.out.println("========== END updateTask METHOD ==========");
+
+	    return null;   // Always return null for testing
+	}
+}

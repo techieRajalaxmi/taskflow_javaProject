@@ -1,0 +1,40 @@
+package main.service;
+
+import lombok.RequiredArgsConstructor;
+import main.entity.ActivityLogEntity;
+import main.entity.TaskEntity;
+import main.entity.UserEntity;
+import main.repository.ActivityLogRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class ActivityLogService {
+
+    private final ActivityLogRepository repository;
+
+    public void log(TaskEntity task,
+                    UserEntity actor,
+                    String actionCode,
+                    String message) {
+
+        ActivityLogEntity log = new ActivityLogEntity();
+        log.setTask(task);      // nullable allowed
+        log.setActor(actor);
+        log.setActionCode(actionCode);
+        log.setMessage(message);
+
+        repository.save(log);
+    }
+
+    public List<ActivityLogEntity> getRecentActivity(Long userId) {
+        return repository.findAllByActor_IdOrTask_IdOrderByCreatedAtDesc(
+                userId,
+                userId,
+                PageRequest.of(0, 20)
+        );
+    }
+}
